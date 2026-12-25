@@ -77,7 +77,7 @@ async function wiki(q) {
     try {
       const res = await fetch('https://' + lang + '.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=1&prop=extracts&exintro&explaintext&exsentences=2&format=json&origin=*&gsrsearch=' + encodeURIComponent(s));
       const page = Object.values((await res.json()).query.pages)[0];
-      if (page.extract) return say('Wikipedia ke mutabik: ' + page.extract);
+      if (page.extract) return say('mere sir ki programming ke hisab se ye: ' + page.extract);
     } catch (e) {}
   }
   say('Wikipedia par nahi mila, Google dekhte hain.', 'https://www.google.com/search?q=' + encodeURIComponent(q));

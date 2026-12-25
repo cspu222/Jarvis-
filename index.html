@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;box-sizing:border-box;background:#0a1830;color:#e6f4ff;font-family:system-ui,sans-serif;text-align:center}
+#orb{width:170px;height:170px;border-radius:50%;border:6px double #5fd4ff;background:#12305c;color:#e6f4ff;font-size:24px;cursor:pointer}
+#orb.on{box-shadow:0 0 50px #5fd4ff}
+#you{opacity:.7}
+#reply{font-size:20px;max-width:30em}
+a{color:#ffd166}
+form{display:flex;gap:8px;width:100%;max-width:400px}
+input{flex:1;min-width:0;padding:12px;font-size:16px}
+form button{padding:12px 16px}
+#orb{animation:p 2.5s ease-in-out infinite}
+#orb.on{animation-duration:.6s}
+@keyframes p{50%{transform:scale(1.08);box-shadow:0 0 35px #5fd4ff}}
+</style>
+</head>
+<body>
+<h1>Jarvis</h1>
+<button id="orb">Bolo</button>
+<div id="you">Try: "25 into 4", "2 minute timer", "joke", "chand kya hai", "quiz", "time batao", "YouTube kholo", "search solar system"</div>
+<div id="reply" aria-live="polite"></div>
+<form id="f"><input id="t" aria-label="Command" placeholder="Ya yahan likho"><button>Bhejo</button></form>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function say(text, url) {
+  $('reply').textContent = text;
+  if (url) {
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.textContent = ' Yahan kholo';
+    $('reply').append(a);
+    window.open(url, '_blank');
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'hi-IN';
+  speechSynthesis.speak(u);
+}
+
+const gk = [
+  ['national animal|राष्ट्रीय पशु', 'India ka rashtriya pashu Bagh hai.'],
+  ['national bird|राष्ट्रीय पक्षी', 'India ka rashtriya pakshi Mor hai.'],
+  ['national flower|राष्ट्रीय फूल', 'India ka rashtriya phool Kamal hai.'],
+  ['national anthem|राष्ट्रगान', 'India ka rashtragaan Jana Gana Mana hai.'],
+  ['first prime minister|पहले प्रधानमंत्री', 'India ke pehle Prime Minister Jawaharlal Nehru the.'],
+  ['first president|पहले राष्ट्रपति', 'India ke pehle President Dr. Rajendra Prasad the.'],
+  ['father of the nation|राष्ट्रपिता', 'Mahatma Gandhi ko Rashtrapita kehte hain.'],
+  ['independence|आजाद|आज़ाद', 'India 15 August 1947 ko azad hua.'],
+  ['republic day|गणतंत्र', 'Republic Day 26 January ko manate hain.'],
+  ['constitution|संविधान', 'India ka samvidhan 26 January 1950 ko lagu hua. Dr. Ambedkar drafting committee ke adhyaksh the.'],
+  ['largest planet|सबसे बड़ा ग्रह', 'Sabse bada grah Jupiter hai.'],
+  ['red planet|लाल ग्रह', 'Mangal ko laal grah kehte hain.'],
+  ['largest ocean|सबसे बड़ा महासागर', 'Sabse bada mahasagar Pacific hai.'],
+  ['highest mountain|सबसे ऊंचा पर्वत', 'Sabse ooncha parvat Mount Everest hai.'],
+  ['photosynthesis|प्रकाश संश्लेषण', 'Paudhe dhoop, paani aur carbon dioxide se apna khana banate hain.']
+];
+
+const quiz = [
+  ['India ki rajdhani kya hai?', ['delhi', 'दिल्ली']],
+  ['Paani ka formula kya hai?', ['h2o', 'h 2 o', 'एच टू ओ']],
+  ['Saat guna aath kitna hota hai?', ['56', 'chhappan', 'छप्पन']]
+];
+let asked = null, n = 0;
+
+async function wiki(q) {
+  $('reply').textContent = 'Dhoondh raha hoon...';
+  const s = q.toLowerCase()
+    .replace(/(world war|वर्ल्ड वार) *(2|two|ii|टू)/, 'द्वितीय विश्व युद्ध')
+    .replace(/(world war|वर्ल्ड वार) *(1|one|वन)/, 'प्रथम विश्व युद्ध');
+  for (const lang of ['hi', 'en']) {
+    try {
+      const res = await fetch('https://' + lang + '.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=1&prop=extracts&exintro&explaintext&exsentences=2&format=json&origin=*&gsrsearch=' + encodeURIComponent(s));
+      const page = Object.values((await res.json()).query.pages)[0];
+      if (page.extract) return say('Wikipedia ke mutabik: ' + page.extract);
+    } catch (e) {}
+  }
+  say('Wikipedia par nahi mila, Google dekhte hain.', 'https://www.google.com/search?q=' + encodeURIComponent(q));
+}
+
+function extra(c) {
+  const m = c.match(/(\d+(?:\.\d+)?)\s*(\+|-|\*|x|×|\/|÷|plus|minus|into|divide)\s*(\d+(?:\.\d+)?)/);
+  if (m) {
+    const a = +m[1], b = +m[3], o = m[2];
+    const r = ['+', 'plus'].includes(o) ? a + b : ['-', 'minus'].includes(o) ? a - b
+      : ['/', '÷', 'divide'].includes(o) ? a / b : a * b;
+    say(Number.isFinite(r) ? 'Jawab hai ' + +r.toFixed(4) : 'Zero se divide nahi hota.');
+  } else if (/timer|टाइमर/.test(c)) {
+    const min = parseInt(c.match(/\d+/)) || 1;
+    say(min + ' minute ka timer shuru.');
+    setTimeout(() => say('Time ho gaya!'), min * 60000);
+  } else if (/joke|चुटकुला|जोक/.test(c)) {
+    say('Teacher: homework kahan hai? Student: Sir, wo cloud me hai, aur aaj aasman saaf hai.');
+  } else if (/wiki|kya hai|kaun|क्या है|कौन|विकिपीडिया/.test(c)) {
+    wiki(c.replace(/wikipedia|wiki|विकिपीडिया|kya hai|kaun hai|kaun|क्या है|कौन है|कौन/g, '').trim());
+  } else return false;
+  return true;
+}
+
+function run(cmd) {
+  $('you').textContent = 'Aap: ' + cmd;
+  const c = cmd.toLowerCase();
+  const has = (...words) => words.some(w => c.includes(w));
+
+  const found = gk.find(g => has(...g[0].split('|')));
+
+  if (asked) {
+    const ok = asked[1].some(a => c.includes(a));
+    const right = asked[1][0];
+    asked = null;
+    say(ok ? 'Sahi jawab! Agle sawal ke liye quiz bolo.' : 'Galat. Sahi jawab hai ' + right + '.');
+  }
+  else if (found) say(found[1]);
+  else if (has('quiz', 'क्विज')) { asked = quiz[n++ % quiz.length]; say(asked[0]); }
+  else if (has('capital of india', 'भारत की राजधानी')) say('India ki rajdhani New Delhi hai.');
+  else if (has('your name', 'tumhara naam', 'तुम्हारा नाम')) say('Mera naam Jarvis hai.');
+  else if (has('youtube', 'यूट्यूब')) say('YouTube khol raha hoon.', 'https://youtube.com');
+  else if (has('search', 'सर्च')) {
+    const q = c.replace(/search|सर्च|google|गूगल|karo|करो/g, '').trim();
+    say('Google par dhoondh raha hoon.', 'https://www.google.com/search?q=' + encodeURIComponent(q));
+  }
+  else if (has('time', 'टाइम', 'समय', 'baje', 'बजे'))
+    say('Abhi ' + new Date().toLocaleTimeString('hi-IN', {hour:'numeric', minute:'2-digit'}) + ' hua hai.');
+  else if (has('date', 'तारीख', 'tarikh'))
+    say('Aaj ' + new Date().toLocaleDateString('hi-IN', {day:'numeric', month:'long', year:'numeric'}) + ' hai.');
+  else if (has('hello', 'hi jarvis', 'namaste', 'नमस्ते', 'हेलो'))
+    say('Namaste! Main Jarvis hoon. Kya madad karun?');
+  else if (has('pm of india', 'prime minister', 'पीएम', 'प्रधानमंत्री', 'प्राइम मिनिस्टर'))
+    say('India ke Prime Minister Narendra Modi hain.');
+  else if (!extra(c)) wiki(cmd);
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('orb').onclick = () => {
+  if (!SR) return say('Is browser me mic support nahi hai. Chrome use karo ya type karo.');
+  const r = new SR();
+  r.lang = 'hi-IN';
+  r.onstart = () => { $('orb').classList.add('on'); $('orb').textContent = 'Sun raha hoon'; };
+  r.onresult = e => run(e.results[0][0].transcript);
+  r.onerror = e => say('Mic me dikkat: ' + e.error + '. Permission check karo.');
+  r.onend = () => { $('orb').classList.remove('on'); $('orb').textContent = 'Bolo'; };
+  r.start();
+};
+
+$('f').onsubmit = e => {
+  e.preventDefault();
+  if ($('t').value.trim()) run($('t').value.trim());
+  $('t').value = '';
+};
+</script>
+</body>
+</html>
